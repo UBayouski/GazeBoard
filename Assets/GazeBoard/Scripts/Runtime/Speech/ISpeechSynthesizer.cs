@@ -23,6 +23,12 @@ namespace GazeBoard.Speech
         /// <summary>Stop any current or queued speech.</summary>
         void Stop();
 
+        /// <summary>
+        /// The voice to speak in from now on. Backends with a single voice ignore it. The caller
+        /// sets the rate again afterwards.
+        /// </summary>
+        void SetVoice(SpeechVoice voice);
+
         /// <summary>Speech rate multiplier; 1 is normal.</summary>
         void SetRate(float rate);
 

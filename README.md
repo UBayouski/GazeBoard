@@ -44,8 +44,9 @@ Under the **GazeBoard** menu:
 - **Add Speak To Buttons In Selection**: makes every Button under the selection speak its label.
 - **Test Speech (Play Mode)**: speaks a test phrase through the active speech backend.
 - **Setup Board (assets + definition + UI)**: one-click setup for a fresh clone (see below).
-- **Preload Board Phrases (Wit, needs internet)**: bakes every board phrase into the build so it works
-  offline. Re-run it after changing any phrase or the voice, then build.
+- **Preload Board Phrases (Wit, needs internet)**: bakes every board phrase into the build, once in
+  the male and once in the female voice, so both work offline. Re-run it after changing any phrase,
+  then build.
 - **Add Environment (Passthrough + Calm Room)** and **Calm Room > Build and Bake Lighting**: the
   virtual beach-house room. **Calm Room > Update Sea (no bake)** refreshes the sea without a re-bake.
 - **Apply App Icon and Splash**.
@@ -83,7 +84,8 @@ adb shell am start -a android.intent.action.MAIN -c android.intent.category.LAUN
   - board placement: **Recenter**, **Closer**/**Farther**, **Smaller**/**Bigger**, **Reset**. The board
     can also be dragged by pinching the pill under it;
   - **Speak tiles** on/off (speak each tile, or stay silent until Speak);
-  - phone alerts: **Code**, **New code**, **Test phone**, **Alerts** on/off.
+  - phone alerts: **Code**, **New code**, **Test phone**, **Alerts** on/off;
+  - the voice: **Male voice** / **Female voice** (choosing it says a phrase in the new voice).
 
 ## Offline
 

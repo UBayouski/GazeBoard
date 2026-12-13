@@ -771,7 +771,7 @@ namespace GazeBoard.Board
             int end = Mathf.Min(tiles.Count, start + capacity);
             for (int i = start; i < end; i++)
             {
-                AddGridTile(tiles[i], category);
+                AddGridTile(tiles[i], category, placeholder: IsBlank(tiles[i]));
             }
 
             if (needsPaging)
@@ -997,7 +997,19 @@ namespace GazeBoard.Board
             yield return new TileData("Phone", TileKind.Info, null, "phone");
             yield return new TileData(PhoneNotifier.Enabled ? "Alerts\nON" : "Alerts\nOFF", TileKind.PhoneToggle, null,
                 PhoneNotifier.Enabled ? "bell-ring" : "phone-off");
+            // Two empty cells end the Phone row, so the next row starts on the left.
+            yield return BlankTile();
+            yield return BlankTile();
+
+            // Which voice speaks. Choosing it says a phrase in the voice it switches to.
+            yield return new TileData("Voice", TileKind.Info, null, "user-round");
+            yield return new TileData(SpeechVoices.Label(SpeechService.Voice) + "\nvoice", TileKind.VoiceToggle, null, "speech");
         }
+
+        /// <summary>An empty cell in a tile list: it keeps the tiles after it in their columns.</summary>
+        private static TileData BlankTile() => new TileData("", TileKind.Info);
+
+        private static bool IsBlank(TileData data) => data.kind == TileKind.Info && string.IsNullOrEmpty(data.label);
 
         private bool ShowingPersonal => Current != null && !Current.isSettings && BoardDefinition.RoleFor(Current) == CategoryRole.Personal;
 
@@ -1173,6 +1185,11 @@ namespace GazeBoard.Board
                     break;
                 case TileKind.TestVoice:
                     SpeechService.Speak(SpokenPhrases.TestVoice);
+                    break;
+                case TileKind.VoiceToggle:
+                    SpeechService.Voice = SpeechVoices.Next(SpeechService.Voice);
+                    SpeechService.Speak(SpokenPhrases.TestVoice);
+                    RebuildGrid();
                     break;
                 case TileKind.Theme:
                     if (_themes != null)

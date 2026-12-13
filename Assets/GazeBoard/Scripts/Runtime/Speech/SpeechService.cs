@@ -12,12 +12,14 @@ namespace GazeBoard.Speech
     public sealed class SpeechService : MonoBehaviour
     {
         private const string RateKey = "gazeboard.speechRate";
+        private const string VoiceKey = "gazeboard.speechVoice";
         public const float MinRate = 0.5f;
         public const float MaxRate = 2f;
 
         private static SpeechService _instance;
         private ISpeechSynthesizer _synth;
         private float _rate = 1f;
+        private SpeechVoice _voice = SpeechVoice.Male;
         private string _lastSpoken;
         private bool _lastWasUserText;
 
@@ -98,6 +100,21 @@ namespace GazeBoard.Speech
                 Instance._rate = clamped;
                 Instance._synth?.SetRate(clamped);
                 PlayerPrefs.SetFloat(RateKey, clamped);
+                PlayerPrefs.Save();
+            }
+        }
+
+        /// <summary>The voice everything is spoken in, persisted. Male unless the user chose otherwise.</summary>
+        public static SpeechVoice Voice
+        {
+            get => Instance._voice;
+            set
+            {
+                Instance._voice = value;
+                // The rate is applied on top of the voice, so it is set again after a change.
+                Instance._synth?.SetVoice(value);
+                Instance._synth?.SetRate(Instance._rate);
+                PlayerPrefs.SetInt(VoiceKey, (int)value);
                 PlayerPrefs.Save();
             }
         }
@@ -199,6 +216,7 @@ namespace GazeBoard.Speech
             _instance = this;
 
             _rate = PlayerPrefs.GetFloat(RateKey, 1f);
+            _voice = SpeechVoices.FromStored(PlayerPrefs.GetInt(VoiceKey, (int)SpeechVoice.Male));
 
             // Prefer the Voice SDK speaker when one is in the scene; it has the only voice
             // confirmed to work on Quest. Fall back to the platform engine otherwise.
@@ -219,6 +237,7 @@ namespace GazeBoard.Speech
                 _synth = new EditorSpeechSynthesizer();
 #endif
             }
+            _synth.SetVoice(_voice);
             _synth.SetRate(_rate);
 
             // Make the baked clips available as plain files (Android cannot stream them from the APK).

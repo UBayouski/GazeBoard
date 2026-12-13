@@ -79,6 +79,8 @@ namespace GazeBoard.Board
         /// <summary>Shows the previous page of the current category.</summary>
         PrevPage,
         PhoneNewCode,
+        /// <summary>Switches between the male and the female voice, and says a phrase in the new one.</summary>
+        VoiceToggle,
     }
 
     /// <summary>

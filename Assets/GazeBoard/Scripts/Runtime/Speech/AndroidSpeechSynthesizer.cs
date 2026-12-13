@@ -126,6 +126,8 @@ namespace GazeBoard.Speech
             IsSpeaking = false;
         }
 
+        public void SetVoice(SpeechVoice voice) { } // the system engine has its own voice
+
         public void SetRate(float rate)
         {
             _pendingRate = Mathf.Clamp(rate, 0.5f, 2f);

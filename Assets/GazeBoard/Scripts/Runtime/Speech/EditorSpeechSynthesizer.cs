@@ -68,6 +68,8 @@ namespace GazeBoard.Speech
             _process = null;
         }
 
+        public void SetVoice(SpeechVoice voice) { } // the Windows voice stays as it is
+
         public void SetRate(float rate) => _rate = Mathf.Clamp(rate, 0.5f, 2f);
 
         public void Tick()

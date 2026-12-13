@@ -16,40 +16,20 @@ namespace GazeBoard.EditorTools
     /// <summary>
     /// Bakes every board phrase and every fixed spoken string into StreamingAssets/TTS so the
     /// app speaks them offline. Spelled words are not covered; they stream from Wit.ai.
-    /// Run again whenever the board content or the voice preset changes.
+    /// Every phrase is baked once per voice the user can choose in Settings (SpeechVoices).
+    /// Run again whenever the board content or the set of voices changes.
     /// </summary>
     public static class PreloadPhrasesMenu
     {
         private const string DefinitionPath = "Assets/GazeBoard/DefaultBoard.asset";
         private const string PreloadSettingsPath = "Assets/GazeBoard/TTSPreload-GazeBoard.asset";
 
-        // The voice lives on the scene's TTSSpeaker. Choosing one here sets it there and bakes
-        // every phrase again in that voice, so the app and its clips can never disagree.
-        private const string VoiceMenu = "GazeBoard/Voice (sets voice + preloads phrases)/";
-        private const string Charlie = "WIT$CHARLIE", Rebecca = "WIT$REBECCA", Cooper = "WIT$COOPER", Butler = "WIT$BRITISH BUTLER";
+        /// <summary>The preset id on the TTS service for a voice: the Wit voice name in capitals.</summary>
+        private static string PresetId(SpeechVoice voice) => SpeechVoices.WitName(voice).ToUpperInvariant();
 
-        [MenuItem(VoiceMenu + "Charlie (US, male)")] private static void UseCharlie() => PreloadPhrases(Charlie);
-        [MenuItem(VoiceMenu + "Charlie (US, male)", true)] private static bool CheckCharlie() => MarkCurrent(VoiceMenu + "Charlie (US, male)", Charlie);
-        [MenuItem(VoiceMenu + "Rebecca (US, female)")] private static void UseRebecca() => PreloadPhrases(Rebecca);
-        [MenuItem(VoiceMenu + "Rebecca (US, female)", true)] private static bool CheckRebecca() => MarkCurrent(VoiceMenu + "Rebecca (US, female)", Rebecca);
-        [MenuItem(VoiceMenu + "Cooper (US, male)")] private static void UseCooper() => PreloadPhrases(Cooper);
-        [MenuItem(VoiceMenu + "Cooper (US, male)", true)] private static bool CheckCooper() => MarkCurrent(VoiceMenu + "Cooper (US, male)", Cooper);
-        [MenuItem(VoiceMenu + "British Butler (UK, male)")] private static void UseButler() => PreloadPhrases(Butler);
-        [MenuItem(VoiceMenu + "British Butler (UK, male)", true)] private static bool CheckButler() => MarkCurrent(VoiceMenu + "British Butler (UK, male)", Butler);
-
-        /// <summary>Ticks the menu entry of the voice the scene's speaker uses now.</summary>
-        private static bool MarkCurrent(string menuPath, string voiceId)
-        {
-            TTSSpeaker speaker = Object.FindFirstObjectByType<TTSSpeaker>(FindObjectsInactive.Include);
-            Menu.SetChecked(menuPath, speaker != null && speaker.VoiceID == voiceId);
-            return !Application.isPlaying;
-        }
-
+        /// <summary>Bakes all phrases in every voice the user can choose.</summary>
         [MenuItem("GazeBoard/Preload Board Phrases (Wit, needs internet)")]
-        private static void PreloadCurrentVoice() => PreloadPhrases(null);
-
-        /// <summary>Bakes all phrases. voice null keeps the voice the scene's speaker already has.</summary>
-        private static void PreloadPhrases(string voice)
+        private static void PreloadPhrases()
         {
             if (Application.isPlaying)
             {
@@ -82,36 +62,27 @@ namespace GazeBoard.EditorTools
                 AssetDatabase.CreateAsset(settings, PreloadSettingsPath);
             }
 
-            string voiceId = string.IsNullOrEmpty(voice) ? speaker.VoiceID : voice;
-            if (service.GetPresetVoiceSettings(voiceId) == null)
+            string[] voiceIds = SpeechVoices.All.Select(PresetId).ToArray();
+            foreach (string voiceId in voiceIds)
             {
+                if (service.GetPresetVoiceSettings(voiceId) != null) continue;
                 EditorUtility.DisplayDialog("GazeBoard", $"The TTS service has no voice preset '{voiceId}'.", "OK");
                 return;
             }
-            if (speaker.VoiceID != voiceId)
-            {
-                Undo.RecordObject(speaker, "Set speech voice");
-                speaker.VoiceID = voiceId;
-                EditorUtility.SetDirty(speaker);
-                EditorSceneManager.MarkSceneDirty(speaker.gameObject.scene);
-                Debug.Log($"[GazeBoard] Speech voice set to '{voiceId}' on the scene's TTSSpeaker. Save the scene (Ctrl+S).");
-            }
+            string voiceList = string.Join(", ", voiceIds);
 
             settings.data = new TTSPreloadData
             {
-                voices = new[]
+                voices = voiceIds.Select(voiceId => new TTSPreloadVoiceData
                 {
-                    new TTSPreloadVoiceData
-                    {
-                        presetVoiceID = voiceId,
-                        phrases = phrases.Select(p => new TTSPreloadPhraseData { textToSpeak = p }).ToArray(),
-                    },
-                },
+                    presetVoiceID = voiceId,
+                    phrases = phrases.Select(p => new TTSPreloadPhraseData { textToSpeak = p }).ToArray(),
+                }).ToArray(),
             };
             EditorUtility.SetDirty(settings);
             AssetDatabase.SaveAssets();
 
-            Debug.Log($"[GazeBoard] Preloading {phrases.Count} phrases with voice '{voiceId}'. This downloads from Wit.ai; watch the progress bar.");
+            Debug.Log($"[GazeBoard] Preloading {phrases.Count} phrases in each of {voiceIds.Length} voices ({voiceList}). This downloads from Wit.ai; watch the progress bar.");
 
             TTSPreloadUtility.PreloadData(service, settings.data,
                 progress => EditorUtility.DisplayProgressBar("GazeBoard", $"Downloading speech clips ({progress:P0})", progress),
@@ -130,7 +101,7 @@ namespace GazeBoard.EditorTools
                     int removed = ok == total ? RemoveStaleClips(folder, data) : 0;
                     int files = WriteManifest(folder);
                     AssetDatabase.Refresh();
-                    Debug.Log($"[GazeBoard] Preload finished: {ok}/{total} phrases downloaded with voice '{voiceId}', {files} clip files in StreamingAssets/TTS, {removed} old clips removed." +
+                    Debug.Log($"[GazeBoard] Preload finished: {ok}/{total} clips downloaded for voices {voiceList}, {files} clip files in StreamingAssets/TTS, {removed} old clips removed." +
                               (string.IsNullOrEmpty(log) ? "" : "\n" + log));
                 });
         }

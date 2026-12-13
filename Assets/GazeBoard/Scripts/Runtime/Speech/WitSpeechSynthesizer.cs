@@ -19,9 +19,8 @@ namespace GazeBoard.Speech
         // the preset speed, so offline we fall back to it.
         private TTSWitVoiceSettings _override;
 
-        // The voice is the preset on the scene's TTSSpeaker. Change it with GazeBoard > Voice,
-        // which also bakes the clips again: the app's voice and the baked clips must match, or
-        // no baked clip is ever found.
+        // The voice is a preset on the scene's TTS service, chosen in Settings (SetVoice). The
+        // clips are baked once per voice in SpeechVoices, so each finds its own baked clips.
         public WitSpeechSynthesizer(TTSSpeaker speaker)
         {
             _speaker = speaker;
@@ -151,6 +150,24 @@ namespace GazeBoard.Speech
         public void Stop()
         {
             if (_speaker != null) _speaker.Stop();
+        }
+
+        public void SetVoice(SpeechVoice voice)
+        {
+            if (_speaker == null) return;
+            // Preset ids on the TTS service are the Wit voice names in capitals ("WIT$COOPER").
+            string id = SpeechVoices.WitName(voice).ToUpperInvariant();
+            if (_speaker.VoiceID == id) return;
+            if (_speaker.TTSService == null || _speaker.TTSService.GetPresetVoiceSettings(id) == null)
+            {
+                Debug.LogError($"{Tag} The TTS service has no voice preset '{id}'; keeping '{_speaker.VoiceID}'.");
+                return;
+            }
+            // A speed override is a copy of the old voice: drop it, the caller sets the rate again.
+            _speaker.ClearVoiceOverride();
+            _override = null;
+            _speaker.VoiceID = id;
+            Debug.Log($"{Tag} Voice preset: {id}");
         }
 
         public void SetRate(float rate)
